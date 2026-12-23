@@ -6,6 +6,7 @@ import (
 	"github.com/itering/scale.go/types"
 	"os"
 	"strings"
+	"sync/atomic"
 
 	"github.com/itering/subscan/internal/dao"
 	"github.com/itering/subscan/util"
@@ -18,6 +19,7 @@ import (
 type Service struct {
 	dao       dao.IDao
 	dbStorage *dao.DbStorage
+	genesis   atomic.Pointer[string] // see indexedGenesis
 }
 
 // New  a service and return.

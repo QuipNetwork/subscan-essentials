@@ -58,7 +58,10 @@ func (s *SubscribeService) parser(message []byte) (err error) {
 		}
 		_ = s.updateChainMetadata(map[string]interface{}{"finalized_blockNum": util.HexToNumStr(r.Number)})
 		s.finalizedBlockNum.Store(num)
-		s.newFinHead <- true
+		select {
+		case s.newFinHead <- true:
+		default: // the waiting signal covers this head too
+		}
 	case StateRuntimeVersion:
 		r := j.ToRuntimeVersion()
 		// _ = s.regRuntimeVersion(r.ImplName, r.SpecVersion)
@@ -77,8 +80,7 @@ func (s *SubscribeService) subscribeFetchBlock(ctx context.Context) {
 
 			finalized := s.finalizedBlockNum.Load()
 			if finalized == 0 {
-				time.Sleep(BlockTime * time.Second)
-				return
+				continue // a new chain, before its first finality
 			}
 
 			lastNum, _ := s.dao.GetFillFinalizedBlockNum(ctx)
