@@ -2,6 +2,7 @@ package dao
 
 import (
 	"fmt"
+	"github.com/itering/scale.go/types"
 	"github.com/itering/subscan-plugin/storage"
 	"github.com/itering/subscan/plugins/system/model"
 	"github.com/itering/substrate-api-rpc/metadata"
@@ -30,20 +31,22 @@ func ExtrinsicError(db storage.DB, hash string) *model.ExtrinsicError {
 func CheckExtrinsicError(spec int, raw string, moduleIndex, errorIndex int) *model.MetadataModuleError {
 
 	modules := metadata.Process(&metadata.RuntimeRaw{Raw: raw, Spec: spec})
+	return findModuleError(modules.Metadata.Modules, moduleIndex, errorIndex)
+}
 
-	if moduleIndex >= len(modules.Metadata.Modules) {
+// A DispatchError carries the declared pallet and error indexes. Runtimes skip
+// numbers in both, so neither is a position in the metadata's lists.
+func findModuleError(modules []types.MetadataModules, moduleIndex, errorIndex int) *model.MetadataModuleError {
+	for _, module := range modules {
+		if module.Index != moduleIndex {
+			continue
+		}
+		for _, err := range module.Errors {
+			if err.Index == errorIndex {
+				return &model.MetadataModuleError{Module: module.Name, Name: err.Name, Doc: err.Doc}
+			}
+		}
 		return nil
 	}
-
-	module := modules.Metadata.Modules[moduleIndex]
-	if errorIndex >= len(module.Errors) {
-		return nil
-	}
-
-	err := module.Errors[errorIndex]
-	return &model.MetadataModuleError{
-		Module: module.Name,
-		Name:   err.Name,
-		Doc:    err.Doc,
-	}
+	return nil
 }
