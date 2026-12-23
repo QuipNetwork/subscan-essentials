@@ -31,18 +31,26 @@ func ExtrinsicError(db storage.DB, hash string) *model.ExtrinsicError {
 func CheckExtrinsicError(spec int, raw string, moduleIndex, errorIndex int) *model.MetadataModuleError {
 
 	modules := metadata.Process(&metadata.RuntimeRaw{Raw: raw, Spec: spec})
-	return findModuleError(modules.Metadata.Modules, moduleIndex, errorIndex)
+	return findModuleError(modules.MetadataVersion, modules.Metadata.Modules, moduleIndex, errorIndex)
 }
 
 // A DispatchError carries the declared pallet and error indexes. Runtimes skip
-// numbers in both, so neither is a position in the metadata's lists.
-func findModuleError(modules []types.MetadataModules, moduleIndex, errorIndex int) *model.MetadataModuleError {
-	for _, module := range modules {
-		if module.Index != moduleIndex {
+// numbers in both, so neither is a position in the metadata's lists. Metadata
+// declares the pallet's index since V12 and the error's since V14; before that,
+// the position is the index.
+func findModuleError(version int, modules []types.MetadataModules, moduleIndex, errorIndex int) *model.MetadataModuleError {
+	for position, module := range modules {
+		if version >= 12 {
+			position = module.Index
+		}
+		if position != moduleIndex {
 			continue
 		}
-		for _, err := range module.Errors {
-			if err.Index == errorIndex {
+		for position, err := range module.Errors {
+			if version >= 14 {
+				position = err.Index
+			}
+			if position == errorIndex {
 				return &model.MetadataModuleError{Module: module.Name, Name: err.Name, Doc: err.Doc}
 			}
 		}

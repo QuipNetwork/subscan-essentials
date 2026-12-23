@@ -1,0 +1,7 @@
+{
+  "source": "state_getMetadata from a public aglais bootnode; 2026-12-24",
+  "specVersion": 121,
+  "metadataVersion": 16,
+  "metadataSha256": "e81cc8a2dbae78b309a9385dadd6a0dbd5475c01d6c6de5d84bb2cb41ad7911b",
+  "errors": "every pallet error as [pallet index, error index, pallet, error], decoded by @polkadot/types 16.5.6"
+}
