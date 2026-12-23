@@ -25,6 +25,7 @@ func New() (s *Service) {
 	websocket.SetEndpoint(util.WSEndPoint)
 	d, dbStorage, pool := dao.New()
 	s = &Service{dao: d, dbStorage: dbStorage}
+	websocket.SetEndpointCheck(func(c websocket.WsConn) error { return s.checkGenesis(c) })
 	s.initSubRuntimeLatest()
 	s.unknownToken()
 	pluginRegister(dbStorage, pool)

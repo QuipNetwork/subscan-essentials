@@ -7,6 +7,7 @@ import (
 	"github.com/itering/subscan/pkg/go-web3/providers"
 	"github.com/itering/subscan/util"
 	"os"
+	"strings"
 	"sync"
 )
 
@@ -21,7 +22,9 @@ func init() {
 	if EthRpc := os.Getenv("ETH_RPC"); EthRpc != "" {
 		RPC = web3.NewWeb3(providers.NewHTTPProvider(EthRpc, 60, false))
 	} else {
-		RPC = web3.NewWeb3(providers.NewWebSocketProvider(util.WSEndPoint))
+		// This provider takes one node; it does not fail over to the others.
+		endpoint, _, _ := strings.Cut(util.WSEndPoint, ",")
+		RPC = web3.NewWeb3(providers.NewWebSocketProvider(strings.TrimSpace(endpoint)))
 	}
 }
 

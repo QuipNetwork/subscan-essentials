@@ -189,7 +189,7 @@ UI:
 | VERIFY_SERVER          | NULL          | solidity verify server |
 | SUBSTRATE_ADDRESS_TYPE | 0             | ss58 address type      |
 | SUBSTRATE_ACCURACY     | 10            | native token accuracy  |
-| CHAIN_WS_ENDPOINT      |               | websocket endpoint url |
+| CHAIN_WS_ENDPOINT      |               | websocket endpoint url, or a comma-separated list of nodes of the same chain to fail over between |
 | NETWORK_NODE           | moonbeam      | network node name      |
 | WORKER_GOROUTINE_COUNT | 10            | worker goroutine count |
 | ETH_RPC                |               | Evm rpc endpoint       |
