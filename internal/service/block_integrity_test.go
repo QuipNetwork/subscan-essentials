@@ -215,7 +215,7 @@ func TestConvertBlockDataRejectsPartialOrInvalidResults(t *testing.T) {
 		change func(*model.ChainEvent)
 	}{
 		{"event order", func(e *model.ChainEvent) { e.EventIdx = 2 }},
-		{"out of range extrinsic", func(e *model.ChainEvent) { e.ExtrinsicIdx = 3 }},
+		{"out of range extrinsic", func(e *model.ChainEvent) { e.ExtrinsicIdx = 4 }},
 		{"negative extrinsic", func(e *model.ChainEvent) { e.ExtrinsicIdx = -1 }},
 		{"invalid phase", func(e *model.ChainEvent) { e.Phase = 3 }},
 		{"missing event", func(e *model.ChainEvent) { e.EventId = "" }},
@@ -229,6 +229,25 @@ func TestConvertBlockDataRejectsPartialOrInvalidResults(t *testing.T) {
 			require.Nil(t, events)
 		})
 	}
+}
+
+// FRAME runs on_poll after the inherents, so when no other extrinsic follows, its
+// events carry ApplyExtrinsic(n) where n is the number of extrinsics.
+func TestConvertBlockDataAcceptsEventAfterLastExtrinsic(t *testing.T) {
+	block, rawEvents, m := integrityInputs(t)
+	decoded, err := substrate.DecodeExtrinsic(block.Extrinsics, m, 1)
+	require.NoError(t, err)
+	decodedEvents, err := substrate.DecodeEvent(rawEvents, m, 1)
+	require.NoError(t, err)
+	encoded, err := json.Marshal(decodedEvents)
+	require.NoError(t, err)
+	var events []model.ChainEvent
+	require.NoError(t, json.Unmarshal(encoded, &events))
+	events[len(events)-1].ExtrinsicIdx = len(block.Extrinsics)
+	extrinsics, converted, err := convertBlockData(block.Extrinsics, rawEvents, decoded, events)
+	require.NoError(t, err)
+	require.Len(t, extrinsics, len(block.Extrinsics))
+	require.Equal(t, len(block.Extrinsics), converted[len(converted)-1].ExtrinsicIdx)
 }
 
 func TestBlockSignednessUsesWire(t *testing.T) {
