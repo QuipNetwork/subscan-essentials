@@ -12,7 +12,8 @@ var (
 	AddressType = GetEnv("SUBSTRATE_ADDRESS_TYPE", "0")
 	// BalanceAccuracy balance accuracy, default is 10(DOT)
 	BalanceAccuracy = GetEnv("SUBSTRATE_ACCURACY", "10")
-	// WSEndPoint chain rpc endpoint, default is wss://rpc.polkadot.io
+	// WSEndPoint chain rpc endpoint, default is wss://rpc.polkadot.io. A comma-separated list sets
+	// several nodes of the same chain, the next one is used when the current one fails.
 	WSEndPoint = GetEnv("CHAIN_WS_ENDPOINT", "wss://rpc.polkadot.io")
 	// NetworkNode network node name, default is polkadot
 	NetworkNode = GetEnv("NETWORK_NODE", "polkadot")

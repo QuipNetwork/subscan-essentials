@@ -6,6 +6,7 @@ import (
 	"github.com/itering/scale.go/types"
 	"os"
 	"strings"
+	"sync/atomic"
 
 	"github.com/itering/subscan/internal/dao"
 	"github.com/itering/subscan/util"
@@ -18,6 +19,7 @@ import (
 type Service struct {
 	dao       dao.IDao
 	dbStorage *dao.DbStorage
+	genesis   atomic.Pointer[string] // see indexedGenesis
 }
 
 // New  a service and return.
@@ -25,6 +27,7 @@ func New() (s *Service) {
 	websocket.SetEndpoint(util.WSEndPoint)
 	d, dbStorage, pool := dao.New()
 	s = &Service{dao: d, dbStorage: dbStorage}
+	websocket.SetEndpointCheck(func(c websocket.WsConn) error { return s.checkGenesis(c) })
 	s.initSubRuntimeLatest()
 	s.unknownToken()
 	pluginRegister(dbStorage, pool)

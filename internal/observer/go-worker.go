@@ -16,6 +16,10 @@ import (
 	"time"
 )
 
+// retryDelay keeps a job that fails at once, such as one for a node that is down,
+// from being retried thousands of times a second.
+const retryDelay = time.Second
+
 func Consumption() {
 	concurrency := util.StringToInt(util.GetEnv("WORKER_GOROUTINE_COUNT", "10"))
 	workers.Process("block", emitMsg, concurrency)
@@ -131,6 +135,7 @@ func emitMsg(message *workers.Msg) {
 		// Durable projection retries are scheduled in SQL. Immediate requeue
 		// would bypass their backoff and spin on unavailable enrichment/RPC.
 		if queue != "plugin-projection" {
+			time.Sleep(retryDelay)
 			if retryErr := mq.Instant.ForcePublish(queue, message.Get("class").MustString(), message.Get("args")); retryErr != nil {
 				util.Logger().Error(fmt.Errorf("worker %s requeue: %w", queue, retryErr))
 			}

@@ -17,8 +17,8 @@ github.com/PuerkitoBio/urlesc v0.0.0-20170810143723-de5bf2ad4578 h1:d+Bc7a5rLufV
 github.com/PuerkitoBio/urlesc v0.0.0-20170810143723-de5bf2ad4578/go.mod h1:uGdkoq3SwY9Y+13GIhn11/XLaGBb4BfwItxLd5jeuXE=
 github.com/QuipNetwork/scale.go v0.0.0-20261014234944-520629284934 h1:EpNFz1c8khcQsWpsMZ7flHSZcUu7K26vHSdAGguYfGw=
 github.com/QuipNetwork/scale.go v0.0.0-20261014234944-520629284934/go.mod h1:hNhl2fy1dYQjeAbh46QjTV7HSK4gb57KqyxqXzeS1XU=
-github.com/QuipNetwork/substrate-api-rpc v0.0.0-20261015004702-10a2c6704ba7 h1:+71sSnesAOyTwst1tZPoq3R9b7JoUCGvOOtAmoJuSJA=
-github.com/QuipNetwork/substrate-api-rpc v0.0.0-20261015004702-10a2c6704ba7/go.mod h1:CJrBtVIDFRwQJV7ZPD7FX363R6x91nvU6jBqejx+sb4=
+github.com/QuipNetwork/substrate-api-rpc v0.0.0-20261223051333-f061803462a4 h1:HBigHhftf9FT9fhM08wzbwapV1OxHE0bTzS5crk6d4E=
+github.com/QuipNetwork/substrate-api-rpc v0.0.0-20261223051333-f061803462a4/go.mod h1:CJrBtVIDFRwQJV7ZPD7FX363R6x91nvU6jBqejx+sb4=
 github.com/Shopify/sarama v1.19.0/go.mod h1:FVkBWblsNy7DGZRfXLU0O9RCGt5g3g3yEuWXgklEdEo=
 github.com/Shopify/toxiproxy v2.1.4+incompatible/go.mod h1:OXgGpZ6Cli1/URJOF1DMxUHB2q5Ap20/P/eIdh4G0pI=
 github.com/StackExchange/wmi v1.2.1 h1:VIkavFPXSjcnS+O8yTq7NI32k0R5Aj+v39y29VYDOSA=
