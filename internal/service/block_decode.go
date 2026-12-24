@@ -59,7 +59,7 @@ func convertBlockData(rawExtrinsics []string, rawEvents string, decodedExtrinsic
 		if event.EventIdx != uint(index) || event.ModuleId == "" || event.EventId == "" {
 			return nil, nil, fmt.Errorf("event index %d: missing or unordered decoded event", index)
 		}
-		if event.Phase < 0 || event.Phase > 2 || (event.Phase == 0 && (event.ExtrinsicIdx < 0 || event.ExtrinsicIdx >= len(extrinsics))) {
+		if event.Phase < 0 || event.Phase > 2 || (event.Phase == 0 && (event.ExtrinsicIdx < 0 || event.ExtrinsicIdx > len(extrinsics))) {
 			return nil, nil, fmt.Errorf("event index %d: invalid phase or extrinsic index", index)
 		}
 	}
