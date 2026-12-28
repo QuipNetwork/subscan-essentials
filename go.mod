@@ -131,4 +131,4 @@ replace gorm.io/gorm => github.com/itering/gorm v1.22.1
 
 replace github.com/itering/scale.go => github.com/QuipNetwork/scale.go v0.0.0-20261014234944-520629284934
 
-replace github.com/itering/substrate-api-rpc => github.com/QuipNetwork/substrate-api-rpc v0.0.0-20261223051333-f061803462a4
+replace github.com/itering/substrate-api-rpc => github.com/QuipNetwork/substrate-api-rpc v0.0.0-20261228053025-41f4a20f848f
