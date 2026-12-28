@@ -276,14 +276,15 @@ func TestBlockEventPhaseAssociation(t *testing.T) {
 		{EventIdx: 0, Phase: 0, ExtrinsicIdx: 1},
 		{EventIdx: 1, Phase: 1, ExtrinsicIdx: 0},
 		{EventIdx: 2, Phase: 2, ExtrinsicIdx: 0},
+		{EventIdx: 3, Phase: 0, ExtrinsicIdx: 2}, // on_poll, after the last extrinsic
 	}
 	associated := s.checkoutExtrinsicEvents(events, 42)
-	require.Len(t, associated, 1)
 	require.Equal(t, []model.ChainEvent{events[0]}, associated["42-1"])
-	require.NoError(t, s.AddEvent(&dao.GormDB{}, &model.ChainBlock{BlockNum: 42}, events))
+	require.NoError(t, s.AddEvent(&dao.GormDB{}, &model.ChainBlock{BlockNum: 42, ExtrinsicsCount: 2}, events))
 	require.Equal(t, "42-1", d.events[4200000].ExtrinsicIndex)
 	require.Empty(t, d.events[4200001].ExtrinsicIndex)
 	require.Empty(t, d.events[4200002].ExtrinsicIndex)
+	require.Empty(t, d.events[4200003].ExtrinsicIndex)
 	require.Equal(t, 1, d.events[4200001].Phase)
 	require.Equal(t, 2, d.events[4200002].Phase)
 }

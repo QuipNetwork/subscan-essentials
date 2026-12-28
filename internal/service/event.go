@@ -21,7 +21,9 @@ func (s *Service) AddEvent(txn *dao.GormDB, block *model.ChainBlock, events []mo
 			Phase:          event.Phase,
 			ParamsRawBytes: util.HexToBytes(event.ParamsRaw),
 		}
-		if event.Phase == 0 {
+		// An event after the block's last extrinsic, from on_poll, carries the index
+		// the next one would have had. No extrinsic caused it.
+		if event.Phase == 0 && event.ExtrinsicIdx < block.ExtrinsicsCount {
 			e.ExtrinsicIndex = fmt.Sprintf("%d-%d", block.BlockNum, event.ExtrinsicIdx)
 		}
 		e.ID = e.Id()

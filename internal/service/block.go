@@ -93,6 +93,9 @@ func (s *Service) CreateChainBlock(ctx context.Context, hash string, block *smod
 		return err
 	}
 
+	cb.ExtrinsicsCount = len(extrinsics)
+	cb.EventCount = len(events)
+
 	if err = s.AddEvent(txn, &cb, events); err != nil {
 		return err
 	}
@@ -100,9 +103,6 @@ func (s *Service) CreateChainBlock(ctx context.Context, hash string, block *smod
 	if _, err = s.EmitLog(txn, blockNum, logs, true); err != nil {
 		return err
 	}
-
-	cb.ExtrinsicsCount = len(extrinsics)
-	cb.EventCount = len(events)
 
 	if err = s.dao.CreateBlock(ctx, txn, &cb); err != nil {
 		return err

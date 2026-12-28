@@ -53,10 +53,18 @@ func EmitEvent(ctx context.Context, d *Storage, event *storage.Event, block *sto
 			BlockTimestamp: int64(block.BlockTimestamp),
 			Symbol:         t.Symbol,
 			TokenId:        t.TokenId,
-			ExtrinsicIndex: fmt.Sprintf("%d-%d", event.BlockNum, event.ExtrinsicIdx),
+			ExtrinsicIndex: extrinsicIndex(event),
 		}, block)
 	}
 	return nil
+}
+
+// extrinsicIndex is empty for a transfer that no extrinsic caused.
+func extrinsicIndex(event *storage.Event) string {
+	if event.ExtrinsicIdx < 0 {
+		return ""
+	}
+	return fmt.Sprintf("%d-%d", event.BlockNum, event.ExtrinsicIdx)
 }
 
 func RefreshMetadata(ctx context.Context, d *Storage) {
