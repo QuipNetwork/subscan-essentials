@@ -49,7 +49,7 @@ the Subscan team and powering [subscan.io](https://www.subscan.io/), it provides
 
 - Linux/macOS
 - Git
-- **Go 1.25+**
+- **Go 1.26+**
 - **Redis 3.0.4+**
 - **MySQL 8.0+** or **PostgreSQL 16+**
 
