@@ -75,6 +75,9 @@ func blockNode(t *testing.T, other map[string]string) (string, *atomic.Int32) {
 					asked.Add(1)
 				}
 			}
+			if answer, set := other[request.Method]; set && answer == "" {
+				return // hangs up
+			}
 			if answer == "" {
 				answer = `"error":{"code":-32601,"message":"no ` + request.Method + `"}`
 			}
@@ -171,4 +174,29 @@ func TestUnservedBlockMovesOnOncePerPause(t *testing.T) {
 	require.Error(t, s.FillBlockData(context.Background(), 7, false))
 	require.NoError(t, s.FillBlockData(context.Background(), 7, false))
 	require.Equal(t, c, pool.Endpoint())
+}
+
+type emptyDao struct{ unservedDao }
+
+func (emptyDao) RuntimeVersionRecent() *model.RuntimeVersion { return nil }
+
+// On an empty database the start needs the metadata from a node. It used to ask
+// one node once and stop, and a restart began at the same node.
+func TestStartFindsNodeWithMetadata(t *testing.T) {
+	good, _ := blockNode(t, map[string]string{"state_getMetadata": `"result":"` + defaultMetadata + `"`})
+	for name, bad := range map[string]string{"error": pruned, "null": null, "hangs up": ""} {
+		t.Run(name, func(t *testing.T) {
+			first, _ := blockNode(t, map[string]string{"state_getMetadata": bad})
+			s := fillFrom(t, first, good)
+			s.dao = emptyDao{unservedDao{&MockDao{}}}
+			require.NotPanics(t, s.initSubRuntimeLatest)
+			require.Equal(t, good, pool.Endpoint())
+		})
+	}
+	t.Run("no node has it", func(t *testing.T) {
+		first, _ := blockNode(t, map[string]string{"state_getMetadata": null})
+		s := fillFrom(t, first)
+		s.dao = emptyDao{unservedDao{&MockDao{}}}
+		require.Panics(t, s.initSubRuntimeLatest)
+	})
 }
