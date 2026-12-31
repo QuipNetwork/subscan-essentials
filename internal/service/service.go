@@ -22,6 +22,10 @@ type Service struct {
 	genesis   atomic.Pointer[string] // see indexedGenesis
 }
 
+// metadataAttempts is how often a start on an empty database asks for the chain
+// metadata, each time from the next node if there is one.
+const metadataAttempts = 5
+
 // New  a service and return.
 func New() (s *Service) {
 	if err := websocket.SetEndpoint(util.WSEndPoint); err != nil {
@@ -67,10 +71,15 @@ func (s *Service) initSubRuntimeLatest() {
 		metadata.Latest(&metadata.RuntimeRaw{Spec: recent.SpecVersion, Raw: recent.RawData})
 		return
 	}
-	// find metadata for blockChain
-	if raw := s.regCodecMetadata(); strings.HasPrefix(raw, "0x") {
-		metadata.Latest(&metadata.RuntimeRaw{Spec: 1, Raw: raw})
-		return
+	// find metadata for blockChain. One node without an answer is not enough to
+	// give up: after a restart, the same one would be asked first again.
+	for range metadataAttempts {
+		endpoint := websocket.Endpoint()
+		if raw := s.regCodecMetadata(); strings.HasPrefix(raw, "0x") {
+			metadata.Latest(&metadata.RuntimeRaw{Spec: 1, Raw: raw})
+			return
+		}
+		websocket.EndpointFailed(endpoint, websocket.Reason("no chain metadata"))
 	}
 	panic("Can not find chain metadata, please check network")
 }
