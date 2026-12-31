@@ -55,3 +55,18 @@ func (d *Dao) GetFinalizedBlockNum(c context.Context) (uint64, error) {
 	defer conn.Close()
 	return redis.Uint64(conn.Do("HGET", RedisMetadataKey, "finalized_blockNum"))
 }
+
+// PinGenesis makes hash the genesis of the chain to index, unless one is set
+// already, and returns the one that is set. All processes share it, so they
+// agree on the chain before block 0 is in the database.
+func (d *Dao) PinGenesis(c context.Context, hash string) (string, error) {
+	conn, err := d.redis.Redis().GetContext(c)
+	if err != nil {
+		return "", err
+	}
+	defer conn.Close()
+	if _, err = conn.Do("SET", RedisGenesisKey, hash, "NX"); err != nil {
+		return "", err
+	}
+	return redis.String(conn.Do("GET", RedisGenesisKey))
+}

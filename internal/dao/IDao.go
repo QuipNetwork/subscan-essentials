@@ -56,6 +56,7 @@ type IDao interface {
 	SetMetadata(c context.Context, metadata map[string]interface{}) (err error)
 	IncrMetadata(c context.Context, filed string, incrNum int) (err error)
 	GetMetadata(c context.Context) (ms map[string]string, err error)
+	PinGenesis(c context.Context, hash string) (string, error)
 	GetBestBlockNum(c context.Context) (uint64, error)
 	GetFinalizedBlockNum(c context.Context) (uint64, error)
 

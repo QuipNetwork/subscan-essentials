@@ -62,7 +62,7 @@ with reviewed, immutable Quip fork versions, with checksums in `go.sum`:
 | Module | Quip fork commit | Go pseudo-version |
 | --- | --- | --- |
 | `github.com/itering/scale.go` | `520629284934adca438e53c05fc1bce75a876e79` | `v0.0.0-20261014234944-520629284934` |
-| `github.com/itering/substrate-api-rpc` | `10a2c6704ba78d26aeb3960c64e855764df67830` | `v0.0.0-20261015004702-10a2c6704ba7` |
+| `github.com/itering/substrate-api-rpc` | `82fd580968e5e627d0ac0434bf4fbab9d9819aae` | `v0.0.0-20261231024119-82fd580968e5` |
 
 Both replacements are necessary: Go does not inherit the RPC dependency's
 decoder replacement. Local checkout replacements and temporary modfiles are no
@@ -189,10 +189,14 @@ UI:
 | VERIFY_SERVER          | NULL          | solidity verify server |
 | SUBSTRATE_ADDRESS_TYPE | 0             | ss58 address type      |
 | SUBSTRATE_ACCURACY     | 10            | native token accuracy  |
-| CHAIN_WS_ENDPOINT      |               | websocket endpoint url |
+| CHAIN_WS_ENDPOINT      |               | websocket endpoint url, or a comma-separated list of nodes of the same chain to fail over between. An entry that is not a `ws://` or `wss://` address stops Subscan at startup |
 | NETWORK_NODE           | moonbeam      | network node name      |
 | WORKER_GOROUTINE_COUNT | 10            | worker goroutine count |
 | ETH_RPC                |               | Evm rpc endpoint       |
+
+The first node that answers on an empty database sets the chain to index: its genesis
+hash is stored in Redis, and nodes with another one are refused. To index another chain,
+or the same one after a reset, empty both the database and Redis.
 
 ### Database
 
