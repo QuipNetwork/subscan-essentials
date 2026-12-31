@@ -266,6 +266,8 @@ func (m *MockDao) GetMetadata(c context.Context) (ms map[string]string, err erro
 	return make(map[string]string), nil
 }
 
+func (m *MockDao) PinGenesis(_ context.Context, hash string) (string, error) { return hash, nil }
+
 func (m *MockDao) GetBestBlockNum(c context.Context) (uint64, error) {
 	args := m.Called(c)
 	return args.Get(0).(uint64), args.Error(1)
