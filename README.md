@@ -62,15 +62,13 @@ with reviewed, immutable Quip fork versions, with checksums in `go.sum`:
 | Module | Quip fork commit | Go pseudo-version |
 | --- | --- | --- |
 | `github.com/itering/scale.go` | `520629284934adca438e53c05fc1bce75a876e79` | `v0.0.0-20261014234944-520629284934` |
-| `github.com/itering/substrate-api-rpc` | `10a2c6704ba78d26aeb3960c64e855764df67830` | `v0.0.0-20261015004702-10a2c6704ba7` |
+| `github.com/itering/substrate-api-rpc` | `6d779bd5654746684ef1be41f2eb61cc27877162` | `v0.0.0-20261231024119-6d779bd56547` |
 
 Both replacements are necessary: Go does not inherit the RPC dependency's
 decoder replacement. Local checkout replacements and temporary modfiles are no
-longer needed. The existing Gorm fork replacement remains unchanged. The pinned
-decoder selects `x/crypto v0.45.0`, `x/sys v0.38.0`, `x/net v0.47.0`,
-`x/text v0.31.0`, `x/tools v0.38.0`, and `x/sync v0.18.0` through Go's dependency
-graph. The resulting module requirements exactly match the earlier reviewed
-temporary modfile; only the two replacement destinations differ.
+longer needed. The existing Gorm fork replacement remains unchanged. With the
+security updates on top, `go.mod` selects `x/crypto v0.62.0`, `x/sys v0.51.0`,
+`x/net v0.65.0`, `x/text v0.45.0`, `x/tools v0.53.0`, and `x/sync v0.25.0`.
 
 The committed Primary BABE enrichment fixture now runs without an opt-in flag:
 
@@ -189,10 +187,14 @@ UI:
 | VERIFY_SERVER          | NULL          | solidity verify server |
 | SUBSTRATE_ADDRESS_TYPE | 0             | ss58 address type      |
 | SUBSTRATE_ACCURACY     | 10            | native token accuracy  |
-| CHAIN_WS_ENDPOINT      |               | websocket endpoint url, or a comma-separated list of nodes of the same chain to fail over between |
+| CHAIN_WS_ENDPOINT      |               | websocket endpoint url, or a comma-separated list of nodes of the same chain to fail over between. An entry that is not a `ws://` or `wss://` address stops Subscan at startup |
 | NETWORK_NODE           | moonbeam      | network node name      |
 | WORKER_GOROUTINE_COUNT | 10            | worker goroutine count |
 | ETH_RPC                |               | Evm rpc endpoint       |
+
+The first node that answers on an empty database sets the chain to index: its genesis
+hash is stored in Redis, and nodes with another one are refused. To index another chain,
+or the same one after a reset, empty both the database and Redis.
 
 ### Database
 

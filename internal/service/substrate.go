@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/itering/subscan/share/metrics"
+	"github.com/itering/subscan/share/state"
 	"github.com/itering/subscan/util/mq"
 	"github.com/itering/substrate-api-rpc/model"
 	"sync"
@@ -15,6 +16,7 @@ import (
 	"log"
 
 	"github.com/itering/subscan/util"
+	"github.com/itering/substrate-api-rpc/pkg/recws"
 	"github.com/itering/substrate-api-rpc/rpc"
 	"github.com/itering/substrate-api-rpc/websocket"
 )
@@ -101,6 +103,29 @@ func (s *SubscribeService) subscribeFetchBlock(ctx context.Context) {
 	}
 }
 
+// unservedPause is how long a process stays with the next node after leaving one
+// that could not serve a block. Without it, a block that no node can serve would
+// make every worker reconnect without end.
+var unservedPause = 30 * time.Second
+
+var lastUnserved struct {
+	sync.Mutex
+	time time.Time
+}
+
+// notServed leaves the node of conn, because it answered without the data that
+// was asked for, for example with an error or because it has pruned that state.
+// It returns err.
+func notServed(conn *recws.RecConn, blockNum uint, err error) error {
+	lastUnserved.Lock()
+	defer lastUnserved.Unlock()
+	if conn.GetURL() == websocket.Endpoint() && time.Since(lastUnserved.time) > unservedPause {
+		lastUnserved.time = time.Now()
+		websocket.EndpointFailed(conn.GetURL(), websocket.Reason(fmt.Sprintf("can't serve block %d", blockNum)))
+	}
+	return err
+}
+
 const (
 	wsBlockHash = iota + 1
 	wsBlock
@@ -139,14 +164,12 @@ func (s *Service) FillBlockData(ctx context.Context, blockNum uint, force bool) 
 	}
 	blockHash, err := v.ToString()
 	if err != nil {
-		return fmt.Errorf("ChainGetBlockHash get error %v", err)
+		return notServed(conn, blockNum, fmt.Errorf("ChainGetBlockHash get error %v", err))
 	}
 	if blockHash == "" {
 		// Only finalized blocks are requested, so this node is behind the one
 		// that announced the block, for example because it has just restarted.
-		err = fmt.Errorf("block %d not found", blockNum)
-		websocket.EndpointFailed(conn.GetURL(), err)
-		return err
+		return notServed(conn, blockNum, fmt.Errorf("block %d not found", blockNum))
 	}
 	util.Logger().Info(fmt.Sprintf("Block num %d hash %s", blockNum, blockHash))
 
@@ -156,7 +179,7 @@ func (s *Service) FillBlockData(ctx context.Context, blockNum uint, force bool) 
 	}
 	rpcBlock := v.ToBlock()
 	if rpcBlock == nil {
-		return errors.New("nil block data")
+		return notServed(conn, blockNum, errors.New("nil block data"))
 	}
 	executionHash, headerNum, err := executionStateHash(blockHash, &rpcBlock.Block)
 	if err != nil {
@@ -172,11 +195,11 @@ func (s *Service) FillBlockData(ctx context.Context, blockNum uint, force bool) 
 	}
 	event, err := v.ToString()
 	if err != nil {
-		return fmt.Errorf("block %d event storage: %w", blockNum, err)
+		return notServed(conn, blockNum, fmt.Errorf("block %d event storage: %w", blockNum, err))
 	}
 	if event == "" {
 		if blockNum != 0 || len(rpcBlock.Block.Extrinsics) != 0 {
-			return errors.New("nil event data")
+			return notServed(conn, blockNum, errors.New("nil event data"))
 		}
 		// Genesis has no executed body or events; absent event storage is the
 		// empty vector, not a request to decode with a zero parent hash.
@@ -184,6 +207,9 @@ func (s *Service) FillBlockData(ctx context.Context, blockNum uint, force bool) 
 	}
 
 	execution, err := s.registerBlockRuntimes(ctx, conn, blockNum, blockHash, executionHash)
+	if errors.Is(err, state.ErrNotServed) {
+		return notServed(conn, blockNum, err)
+	}
 	if err != nil {
 		return err
 	}

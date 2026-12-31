@@ -2,9 +2,11 @@ package service
 
 import (
 	"context"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"net"
+	"net/http"
 	"strings"
 	"sync"
 	"time"
@@ -31,7 +33,7 @@ var (
 	// redialDelay is the pause after a node failed, before the next connection.
 	redialDelay = 2 * time.Second
 
-	dialer = &websocket.Dialer{HandshakeTimeout: 10 * time.Second}
+	dialer = &websocket.Dialer{Proxy: http.ProxyFromEnvironment, HandshakeTimeout: 10 * time.Second}
 )
 
 // chainConn is what a connection needs to be checked and subscribed.
@@ -50,7 +52,6 @@ func subscribeFromChain(c chainConn) error {
 			return fmt.Errorf("subscribe from chain failed: %w", err)
 		}
 	}
-	util.Logger().Info("subscribe from chain success!")
 	return nil
 }
 
@@ -82,44 +83,53 @@ func safeClose(c *websocket.Conn) {
 	}
 }
 
-// indexedGenesis returns the genesis hash of the indexed chain, or "" while
-// nothing is indexed. It never changes once it is known, so it is read only once.
-func (s *Service) indexedGenesis() (string, error) {
+// indexedGenesis returns the genesis hash of the chain to index: that of block 0
+// in the database or, until it is there, the one all processes agreed on, which
+// is offered if none did yet. It never changes, so it is read only once.
+func (s *Service) indexedGenesis(offered string) (string, error) {
 	if hash := s.genesis.Load(); hash != nil {
 		return *hash, nil
 	}
 	block := s.dao.GetBlockByNum(context.TODO(), 0)
 	if block == nil {
-		return "", errors.New("genesis lookup in the database failed")
+		return "", pool.Reason("genesis lookup in the database failed")
 	}
-	if block.Hash != "" {
-		s.genesis.Store(&block.Hash)
+	hash := block.Hash
+	if hash == "" {
+		var err error
+		if hash, err = s.dao.PinGenesis(context.TODO(), offered); err != nil {
+			util.Logger().Error(fmt.Errorf("genesis lookup in Redis: %w", err))
+			return "", pool.Reason("genesis lookup in Redis failed")
+		}
 	}
-	return block.Hash, nil
+	s.genesis.Store(&hash)
+	return hash, nil
 }
 
-// checkGenesis rejects a node that serves another chain than the indexed one.
+// checkGenesis rejects a node that serves another chain than the indexed one. No
+// connection is used without this check, not even before the first block is
+// stored: it would stay in use after another process has indexed another chain.
 func (s *Service) checkGenesis(c chainConn) error {
-	indexed, err := s.indexedGenesis()
-	if err != nil {
-		return err
-	}
-	if indexed == "" {
-		return nil // nothing to compare with yet
-	}
-	if err = c.WriteMessage(websocket.TextMessage, rpc.ChainGetBlockHash(genesisHash, 0)); err != nil {
+	if err := c.WriteMessage(websocket.TextMessage, rpc.ChainGetBlockHash(genesisHash, 0)); err != nil {
 		return err
 	}
 	v := &model.JsonRpcResult{}
-	if err = c.ReadJSON(v); err != nil {
+	if err := c.ReadJSON(v); err != nil {
 		return err
 	}
 	hash, err := v.ToString()
 	if err != nil {
+		return pool.Reason("no genesis hash: the node answered with an error or not with a string")
+	}
+	if raw, err := hex.DecodeString(strings.TrimPrefix(hash, "0x")); err != nil || len(raw) != 32 {
+		return pool.Reason("no genesis hash: the answer is not a block hash")
+	}
+	indexed, err := s.indexedGenesis(hash)
+	if err != nil {
 		return err
 	}
 	if !strings.EqualFold(hash, indexed) {
-		return fmt.Errorf("genesis block is %s, the indexed chain has %s", hash, indexed)
+		return pool.Reason(fmt.Sprintf("genesis block is %s, the indexed chain has %s", hash, indexed))
 	}
 	return nil
 }
@@ -162,12 +172,13 @@ func (s *Service) reSubscribeFromChain(ctx context.Context) (string, bool) {
 		newConn, err := s.dial(ctx, endpoint)
 		if err == nil {
 			setConn(newConn)
+			util.Logger().Info("subscribe from chain success! " + pool.EndpointName(endpoint))
 			return endpoint, true
 		}
 		if ctx.Err() != nil {
 			return "", false
 		}
-		util.Logger().Error(fmt.Errorf("dial error: %v", err))
+		util.Logger().Error(fmt.Errorf("dial error: %s: %s", pool.EndpointName(endpoint), pool.FailureKind(err)))
 		pool.EndpointFailed(endpoint, err)
 		if !pause(ctx, redialDelay) {
 			return "", false
@@ -206,11 +217,11 @@ func (s *Service) Subscribe(ctx context.Context) {
 				return
 			}
 			if err != nil {
-				util.Logger().Error(fmt.Errorf("read error: %v", err))
 				var timeout net.Error
 				if errors.As(err, &timeout) && timeout.Timeout() {
-					err = fmt.Errorf("no new finalized block in %s", headTimeout)
+					err = pool.Reason(fmt.Sprintf("no new finalized block in %s", headTimeout))
 				}
+				util.Logger().Error(fmt.Errorf("read error: %s: %s", pool.EndpointName(endpoint), pool.FailureKind(err)))
 				// A node that keeps dropping its connections passes every
 				// check when it is dialed, so a drop has to count as well.
 				pool.EndpointFailed(endpoint, err)
@@ -245,7 +256,7 @@ func (s *Service) Subscribe(ctx context.Context) {
 			}
 			_ = c.SetWriteDeadline(time.Now().Add(5 * time.Second))
 			if err := c.WriteMessage(websocket.PingMessage, nil); err != nil {
-				util.Logger().Error(fmt.Errorf("ping error: %v", err))
+				util.Logger().Error(fmt.Errorf("ping error: %s", pool.FailureKind(err)))
 			}
 		}
 	}

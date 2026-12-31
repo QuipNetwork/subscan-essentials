@@ -4,6 +4,7 @@ package state
 import (
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -13,6 +14,11 @@ import (
 	"github.com/itering/substrate-api-rpc/rpc"
 	"github.com/itering/substrate-api-rpc/websocket"
 )
+
+// ErrNotServed marks an answer without the data that was asked for, for example
+// because the node has pruned that state. Another node may have it, unlike data
+// that arrived but can't be decoded.
+var ErrNotServed = errors.New("not served by the node")
 
 func RuntimeVersionAt(conn websocket.WsConn, hash string) (*rpcmodel.RuntimeVersion, error) {
 	v := &rpcmodel.JsonRpcResult{}
@@ -25,7 +31,10 @@ func RuntimeVersionAt(conn websocket.WsConn, hash string) (*rpcmodel.RuntimeVers
 		SpecVersion *int `json:"specVersion"`
 	}
 	if err := v.CheckErr(); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%w: %w", ErrNotServed, err)
+	}
+	if v.Result == nil {
+		return nil, fmt.Errorf("%w: no runtime version at %s", ErrNotServed, hash)
 	}
 	encoded, err := json.Marshal(v.Result)
 	if err != nil {

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/hex"
 	"fmt"
+	"math/rand"
 	"strconv"
 	"strings"
 
@@ -88,12 +89,16 @@ func (s *Service) runtimeMetadataRaw(spec int, hash string) (*metadata.RuntimeRa
 	if hash == "" {
 		return nil, fmt.Errorf("missing state hash for runtime %d metadata", spec)
 	}
-	raw, err := rpc.GetMetadataByHash(nil, hash)
-	if err != nil {
+	v := &rpcmodel.JsonRpcResult{}
+	if err := websocket.SendWsRequest(nil, v, rpc.StateGetMetadata(rand.Intn(10000), hash)); err != nil {
 		return nil, fmt.Errorf("metadata at %s: %w", hash, err)
 	}
+	raw, err := v.ToString()
+	if err != nil {
+		return nil, fmt.Errorf("metadata at %s: %w: %w", hash, state.ErrNotServed, err)
+	}
 	if raw == "" {
-		return nil, fmt.Errorf("empty metadata at %s", hash)
+		return nil, fmt.Errorf("metadata at %s: %w: empty", hash, state.ErrNotServed)
 	}
 	return &metadata.RuntimeRaw{Spec: spec, Raw: raw}, nil
 }
