@@ -24,7 +24,9 @@ type Service struct {
 
 // New  a service and return.
 func New() (s *Service) {
-	websocket.SetEndpoint(util.WSEndPoint)
+	if err := websocket.SetEndpoint(util.WSEndPoint); err != nil {
+		panic(fmt.Errorf("CHAIN_WS_ENDPOINT: %w", err))
+	}
 	d, dbStorage, pool := dao.New()
 	s = &Service{dao: d, dbStorage: dbStorage}
 	websocket.SetEndpointCheck(func(c websocket.WsConn) error { return s.checkGenesis(c) })
