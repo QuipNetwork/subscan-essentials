@@ -49,7 +49,7 @@ the Subscan team and powering [subscan.io](https://www.subscan.io/), it provides
 
 - Linux/macOS
 - Git
-- **Go 1.25+**
+- **Go 1.26+**
 - **Redis 3.0.4+**
 - **MySQL 8.0+** or **PostgreSQL 16+**
 
@@ -62,15 +62,13 @@ with reviewed, immutable Quip fork versions, with checksums in `go.sum`:
 | Module | Quip fork commit | Go pseudo-version |
 | --- | --- | --- |
 | `github.com/itering/scale.go` | `520629284934adca438e53c05fc1bce75a876e79` | `v0.0.0-20261014234944-520629284934` |
-| `github.com/itering/substrate-api-rpc` | `82fd580968e5e627d0ac0434bf4fbab9d9819aae` | `v0.0.0-20261231024119-82fd580968e5` |
+| `github.com/itering/substrate-api-rpc` | `6d779bd5654746684ef1be41f2eb61cc27877162` | `v0.0.0-20261231024119-6d779bd56547` |
 
 Both replacements are necessary: Go does not inherit the RPC dependency's
 decoder replacement. Local checkout replacements and temporary modfiles are no
-longer needed. The existing Gorm fork replacement remains unchanged. The pinned
-decoder selects `x/crypto v0.45.0`, `x/sys v0.38.0`, `x/net v0.47.0`,
-`x/text v0.31.0`, `x/tools v0.38.0`, and `x/sync v0.18.0` through Go's dependency
-graph. The resulting module requirements exactly match the earlier reviewed
-temporary modfile; only the two replacement destinations differ.
+longer needed. The existing Gorm fork replacement remains unchanged. With the
+security updates on top, `go.mod` selects `x/crypto v0.62.0`, `x/sys v0.51.0`,
+`x/net v0.65.0`, `x/text v0.45.0`, `x/tools v0.53.0`, and `x/sync v0.25.0`.
 
 The committed Primary BABE enrichment fixture now runs without an opt-in flag:
 
