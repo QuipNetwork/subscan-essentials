@@ -89,10 +89,15 @@ func (c ChainEvent) EventIndex() string {
 	return fmt.Sprintf("%d-%d", c.BlockNum, c.EventIdx)
 }
 
+// AsPlugin gives an event that no extrinsic caused the ExtrinsicIdx -1.
 func (c *ChainEvent) AsPlugin() *storage.Event {
+	extrinsicIdx := c.ExtrinsicIdx
+	if c.ExtrinsicIndex == "" {
+		extrinsicIdx = -1
+	}
 	return &storage.Event{
 		BlockNum:     int(c.BlockNum),
-		ExtrinsicIdx: c.ExtrinsicIdx,
+		ExtrinsicIdx: extrinsicIdx,
 		ModuleId:     c.ModuleId,
 		EventId:      c.EventId,
 		Params:       c.Params.Marshal(),
